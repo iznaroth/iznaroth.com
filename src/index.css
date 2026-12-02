@@ -1207,6 +1207,11 @@ h1.default {
   box-shadow: none !important;
   padding: 0 !important; /* Adjust padding if necessary */
   white-space: normal;
+  text-shadow:
+    -2px -2px 0 #000,  
+     2px -2px 0 #000,
+    -2px  2px 0 #000,
+     2px  2px 0 #000;
 }
 
 .superentity-label{
@@ -1470,7 +1475,7 @@ input:checked + .slider:before {
 }
 
 .map-marker--active { 
-  filter: drop-shadow(0 0 6px #e8b84a); 
+  filter: drop-shadow(0 0 6px #f8f8f6); 
 }  
 
 .map-marker--major { }       

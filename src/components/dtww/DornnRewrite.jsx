@@ -10,6 +10,7 @@ import { SUBENTITY_PANE, SubentityOutlines, SubentityLabels } from './subentitie
 import { MarkerLayer } from './mapMarkers';
 import { REGION_PANE, hasRegions, RegionLayer, RegionLabels } from './regions';
 import { layerFlags } from './viewRules';
+import { interpolate } from './labelGeometry';
 import { markerLabel, markerPinClass, markerCentered } from './markerTypes';
 import { toHtml, fetchCmsMarkers } from './markerContent';
 import { topOf, entityNameOf, pushMarker, backFrom } from './focusStack';
@@ -19,43 +20,37 @@ import superentityShapes from './superentity_shapes.json';
 import entityShapes from './entity_shapes.json';
 import subentityData from './subentity_shapes.json'; // from the tool's "SAVE ALL SUBENTITIES" -> { mapSubentities: [...] }
 
-// ---------------------------------------------------------------------------------------------
-// Constants
-// ---------------------------------------------------------------------------------------------
+// ----- CONSTANTS
 
 const INITIAL_VIEW = { center: [1024, 2048], zoom: -1.5 };
 const HOME_VIEW = { center: [1200, 2050], zoom: -1.5 };
 const MAX_BOUNDS = [[-2000, -3000], [4045, 7271]];
 const MIN_ZOOM = -2;
 const MAX_VISCOSITY = 0.9;
-// How the camera frames a focused entity: room for the info panel (right) and header (bottom).
-// The focus lock below reuses these numbers, so edit them here only. (They seem to misbehave on mobile.)
+//this is reused, ctrl-f before changing!
 const FOCUS_PADDING = { paddingTopLeft: [25, 25], paddingBottomRight: [600, 225] };
 const DW_FONT = 'IM Fell DW Pica';
 const GOTHIC = 'Grenze Gotisch';
 
-// Panes keep draw order stable no matter when layers mount/unmount.
+// draw order stability on mount/unmount
 const LANDMASS_PANE = 'landmass';   // under everything (default overlayPane is 400)
-// (SUBENTITY_PANE is exported by ./subentities: over entity fills, under markers)
+// SUBENTITY_PANE is an export because i used AI like a loser and it decided to architect around throwaway tools (stay away from LLMs, kids!)
 
-// ----- Subentity visibility -----
-// A subentity always shows (outline + label) while its parent entity is focused.
-// When nothing is focused it shows once the map zoom reaches its minimum zoom:
-//   sub.minZoom (field in subentity_shapes.json)  ->  SUBENTITY_MIN_ZOOM override below  ->  default.
-// Infinity = "only when the parent is focused". Use 0 or more: the entity layer only exists at zoom >= 0.
+// infinity means "don't render at all unless your parent is focused"
 const SUBENTITY_MIN_ZOOM_DEFAULT = Infinity;
-const SUBENTITY_MIN_ZOOM = new Map([
+const SUBENTITY_MIN_ZOOM = new Map([ //minzoom overrides for subentities that should render even when unfocused
   // ['Some Subentity', 1.5],
 ]);
 
-// With geographic regions on too, political fills drop to this so the region tint stays readable underneath.
+// increase vis for region multiview? --MAYBE REMOVE
 const COMBINED_POLITICAL_FILL = 0.1;
-// true: keep region labels even once entity labels are showing (by default they give way at zoom 0).
 const REGION_LABELS_ALWAYS = false;
+//adjust outline weights at certain zooms
+const SUPERENTITY_OUTLINE_WEIGHT = [[-2, 1.5], [-1, 3]];
 const CONFIG_LABEL_STYLE = { height: '20px', lineHeight: '20px', textAlign: 'center', color: '#bbbbbb', fontFamily: DW_FONT, fontSize: '20px', paddingLeft: '12px' };
 
-const LANDMASS_STYLE = { color: '#000000', weight: 2, opacity: 1, fillColor: '#ffffff', fillOpacity: 1.0 };
-// Subentity outline/label styling (alphas, font curve, fit) lives in ./subentities -> DEFAULT_SUBENTITY_STYLE.
+const LANDMASS_STYLE = { color: '#000000', weight: 2, opacity: 1, fillColor: '#ffffff', fillOpacity: 1 };
+// Subentity outline/label styling lives in ./subentities -> DEFAULT_SUBENTITY_STYLE.
 const STRIPES = { angle: 45, width: 32, height: 32, weight: 16, spaceWeight: 16 };
 
 const ICON_OPTIONS = {
@@ -63,7 +58,7 @@ const ICON_OPTIONS = {
   iconAnchor: [12, 12], shadowAnchor: [12, 12], popupAnchor: [12, 12],
 };
 
-// Leaflet's default marker is a blank image; label markers are invisible apart from their tooltip.
+// leaflet blank icon-fixing (remove?)
 L.Icon.Default.imagePath = '';
 L.Icon.Default.mergeOptions({
   iconUrl: '../../blank_marker.png',
@@ -72,10 +67,10 @@ L.Icon.Default.mergeOptions({
   ...ICON_OPTIONS,
 });
 
-// Label size -> CSS variables, as [maxZoom, value] steps (first step whose maxZoom >= zoom wins).
+// map to CSS variables for label
 const FONT_STEPS = {
-  small:  [[1, '14px'], [2, '16px'], [Infinity, '24px']],
-  regular:  [[1, '14px'], [2, '20px'], [Infinity, '30px']],
+  small:  [[1, '0px'], [2, '12px'], [Infinity, '24px']],
+  regular:  [[1, '0px'], [2, '16px'], [Infinity, '30px']],
   medium: [[-2, '0px'], [-1, '6px'], [0, '12px'], [1, '16px'], [2, '24px'], [Infinity, '32px']],
   large:  [[-2, '0px'], [-1, '16px'], [1, '24px'], [Infinity, '48px']],
 };
@@ -134,6 +129,8 @@ const fallbackFocus = name => {
 
 const sizeClass = (prefix, size) => (['small', 'regular', 'medium', 'large'].includes(size) ? `${prefix}-${size}` : '');
 const step = (table, zoom) => table.find(([max]) => zoom <= max)[1];
+// A label whose size rung is 0px at this zoom is hidden. It is left out entirely, so nothing depends on CSS to collapse it.
+const labelHidden = (size, zoom) => !!FONT_STEPS[size] && step(FONT_STEPS[size], zoom) === '0px';
 
 const subMinZoom = sub => sub.minZoom ?? SUBENTITY_MIN_ZOOM.get(sub.name) ?? SUBENTITY_MIN_ZOOM_DEFAULT;
 const subVisible = (sub, zoom, focusedName) =>
@@ -251,11 +248,11 @@ const EntityLayer = memo(function EntityLayer({ focusedName, onSelect, outlineOn
         const style = {
           color: entity.color, fillColor: entity.color,
           weight: dim ? 1 : 3, opacity: dim ? 0.2 : 1,
-          fillOpacity: dim ? 0.05 : outlineOnly ? COMBINED_POLITICAL_FILL : 0.6,
+          fillOpacity: dim ? 0.05 : outlineOnly ? COMBINED_POLITICAL_FILL : .3,
         };
         return (
           <GeoJSON
-            // striped layers get a pattern at creation, so they remount when it changes
+            // striped layers remount on change ?
             key={striped ? `${entity.name}:${faint}` : entity.name}
             data={entity.aggregatedShape}
             className="mapclass"
@@ -269,7 +266,7 @@ const EntityLayer = memo(function EntityLayer({ focusedName, onSelect, outlineOn
   );
 });
 
-const SuperEntityLayer = memo(function SuperEntityLayer({ outlineOnly = false }) {
+const SuperEntityLayer = memo(function SuperEntityLayer({ outlineOnly = false, zoom }) {
   const map = useMap();
   return (
     <FeatureGroup>
@@ -278,7 +275,11 @@ const SuperEntityLayer = memo(function SuperEntityLayer({ outlineOnly = false })
           key={se.name === 'ESOTERICS' ? `${se.name}:${outlineOnly}` : se.name}
           data={se.aggregatedShape}
           className="mapclass"
-          style={() => ({ color: se.color.hex, fillColor: se.color.hex, weight: 3, opacity: 1, fillOpacity: outlineOnly ? COMBINED_POLITICAL_FILL : 0.6 })}
+          style={() => ({
+            color: se.color.hex, fillColor: se.color.hex, opacity: 1,
+            weight: interpolate(SUPERENTITY_OUTLINE_WEIGHT, zoom),
+            fillOpacity: outlineOnly ? COMBINED_POLITICAL_FILL : 0.3,
+          })}
           onEachFeature={se.name === 'ESOTERICS' ? (feature, layer) => applyStripes(map, feature, layer, outlineOnly) : undefined}
         />
       ))}
@@ -301,20 +302,20 @@ function LabelMarker({ anchor, text, color, className, icon }) {
   );
 }
 
-const EntityLabels = memo(function EntityLabels() {
+const EntityLabels = memo(function EntityLabels({ zoom }) {
   return (
     <>
-      {entityShapes.flatMap(entity => {
+      {entityShapes.filter(entity => !labelHidden(entity.labelSize, zoom)).flatMap(entity => {
         const icon = entity.superentityName === 'THE FRONTIER' ? territoryIcon(entity.name) : null;
         const className = cls(
           'map-label',
           //sizeClass('label-width', entity.labelSize),
           'label-width-universal',
           sizeClass('map-label', entity.labelSize),
-          parentFontClass(entity.superentityName),
+          parentFontClass(entity.superentityName, false),
         );
         return (entity.labelAnchors ?? [[0, 0]]).map((anchor, i) => (
-          <LabelMarker key={`${entity.name}:${i}`} anchor={anchor} icon={icon} text={entity.name} color={entity.labelColor} className={className} />
+          <LabelMarker key={`${entity.name}:${i}`} anchor={anchor} icon={icon} text={entity.name} color={entity.color} className={className} />
         ));
       })}
     </>
@@ -360,7 +361,7 @@ const markerView = (marker, post) => {
     name: post?.name || marker.name,
     subtitle: post?.subtitle || markerLabel(marker),
     color: post?.color ?? parent?.color ?? '#ffffff',
-    fontClass: parentFontClass(parent?.superentityName),
+    fontClass: parentFontClass(parent?.superentityName, false),
     html: toHtml(post?.html || marker.content || marker.blurb || ''),
     centered: markerCentered(marker),
     pinClass: markerPinClass(marker),
@@ -589,7 +590,7 @@ const Dornn = () => {
                 {focused && (
                   <div className="map-selection-header text-center overflow-y-auto">
                     <Heading
-                      className={`inline-block text-7xl pt-5 pb-5 map-info-header ${parentFontClass(focused.mapSuperentity?.name)}`}
+                      className={`inline-block text-7xl pt-5 pb-5 map-info-header ${parentFontClass(focused.mapSuperentity?.name, false)}`}
                       style={{ color: focused.labelColor.hex }}
                     >
                       {focused.name}
@@ -620,7 +621,7 @@ const Dornn = () => {
                     <ZoomWatcher onZoom={setZoom} />
 
                     <Pane name={LANDMASS_PANE} style={{ zIndex: 390 }}>
-                      {!focused && <LandmassLayer />}
+                      {!focused && !showBorders && <LandmassLayer />}
                     </Pane>
 
                     <Pane name={REGION_PANE} style={{ zIndex: 395 }}>
@@ -628,14 +629,14 @@ const Dornn = () => {
                     </Pane>
 
                     {showBorders && entitiesOn && <EntityLayer focusedName={focusedName} onSelect={focusEntity} outlineOnly={regionsOn} />}
-                    {showBorders && supersOn && <SuperEntityLayer outlineOnly={regionsOn} />}
+                    {showBorders && supersOn && <SuperEntityLayer outlineOnly={regionsOn} zoom={zoom} />}
 
                     <Pane name={SUBENTITY_PANE} style={{ zIndex: 450 }}>
                       {showBorders && <SubentityOutlines subs={visibleSubs} />}
                     </Pane>
 
                     {regionLabelsOn && <RegionLabels zoom={zoom} />}
-                    {showBorders && entitiesOn && !focused && <EntityLabels />}
+                    {showBorders && entitiesOn && !focused && <EntityLabels zoom={zoom} />}
                     {showBorders && <SubentityLabels subs={visibleSubs} zoom={zoom} />}
                     {showBorders && (!focused || markersReady) && (
                       <MarkerLayer markers={visibleMarkers} activeId={activeView?.key} onSelect={focusMarker} popupPadding={POPUP_PADDING} />
@@ -728,7 +729,7 @@ const Dornn = () => {
                       <img style={{ height: '20%', display: 'block', margin: '32px auto 0' }} alt="Down the Worldwell" src="../../demo_flag.png" />
                     ) : (
                       <div
-                        className={parentFontClass(focused.mapSuperentity?.name)}
+                        className={parentFontClass(focused.mapSuperentity?.name, false)}
                         style={{
                           aspectRatio: '16 / 9', backgroundColor: focused.nameColor.hex,
                           display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -859,10 +860,10 @@ const Dornn = () => {
           <div className="content" style={{ marginTop: '12px' }}>
             {superentityShapes.map(se => (
               <details key={se.name} style={{ width: '100%', marginBottom: '18px' }}>
-                <summary className={parentFontClass(se.name)} style={{ color: se.nameColor.hex, fontSize: '36px', textAlign: 'center' }}>{se.name}</summary>
+                <summary className={parentFontClass(se.name, false)} style={{ color: se.nameColor.hex, fontSize: '36px', textAlign: 'center' }}>{se.name}</summary>
                 <div id="poli-grid-box">
                   {entitiesBySuper.get(se.name).map(entity => (
-                    <button key={entity.name} className={parentFontClass(se.name)} id="poligrid-link" onClick={() => focusEntity(entity.name)}>
+                    <button key={entity.name} className={parentFontClass(se.name, false)} id="poligrid-link" onClick={() => focusEntity(entity.name)}>
                       {entity.name}
                     </button>
                   ))}

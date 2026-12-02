@@ -1,4 +1,3 @@
-// Piecewise-linear interpolation through [x, y] stops, clamped at both ends.
 export function interpolate(stops, x) {
   if (x <= stops[0][0]) return stops[0][1];
   for (let i = 1; i < stops.length; i++) {
@@ -11,17 +10,13 @@ export function interpolate(stops, x) {
   return stops[stops.length - 1][1];
 }
 
-// The editor's default anchor is [0, 0]; treat that as "never positioned".
+// editor places new labels at 0,0 so we're treating it as unplaced
 export function isPlaced(anchor) {
   if (!anchor) return false;
   const [lat, lng] = Array.isArray(anchor) ? anchor : [anchor.lat, anchor.lng];
   return lat !== 0 || lng !== 0;
 }
 
-// How much free space a label centered on `anchor` has inside `shape`, in map units: [width, height].
-// Each axis is twice the distance from the anchor to the nearest edge along that axis, so a label centered on the
-// anchor can't cross the shape's edge along it. Returns [0, 0] if the anchor isn't inside the shape.
-// Anchors are [lat, lng] (or {lat, lng}); GeoJSON coordinates are [x = lng, y = lat].
 export function computeRoom(shape, anchor) {
   const [y, x] = Array.isArray(anchor) ? anchor : [anchor.lat, anchor.lng];
   const { type, coordinates } = shape.geometry;

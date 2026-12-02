@@ -1,6 +1,3 @@
-// Dev-only page for tuning subentity labels. Mount it on any route you like (it is not linked from the site).
-// It uses the same components, data, CSS classes and fonts as the real map, so what you see here is what ships.
-// When you like a result, press "Copy style" and paste it over DEFAULT_SUBENTITY_STYLE in subentities.jsx.
 import '../../index.css';
 import L from 'leaflet';
 import { useEffect, useMemo, useState } from 'react';
@@ -21,7 +18,6 @@ const allSubs = subentityData.mapSubentities;
 const parentsWithSubs = [...new Set(allSubs.map(s => s.parentEntity))].sort();
 const entityByName = new Map(entityShapes.map(e => [e.name, e]));
 
-// A fill drawn at 0.6 alpha over the white landmass, as the site does.
 const onWhite = (hex, alpha = 0.6) => {
   const n = parseInt(hex.replace('#', ''), 16);
   const [r, g, b] = [n >> 16, (n >> 8) & 255, n & 255].map(c => Math.round(alpha * c + (1 - alpha) * 255));

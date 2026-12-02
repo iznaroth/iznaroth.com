@@ -4,20 +4,15 @@ import { GeoJSON, Marker, Tooltip } from 'react-leaflet';
 import regionShapes from './region_shapes.json'; // from the editor's "SAVE REGIONS FOR MAIN PAGE" -> [ ... ]
 import { interpolate, isPlaced } from './labelGeometry';
 
-// Region fills live in their own pane: above the landmass (390), below the political layers (overlayPane, 400),
-// so toggling or re-creating either layer can never change the stacking.
 export const REGION_PANE = 'region-fills';
 
-// The page only offers the regions switch once some regions have been painted and exported.
 export const hasRegions = regionShapes.some(region => region.aggregatedShape);
 
+//conditional rendering for multilayer?
 export const REGION_STYLE = {
-  // "solo" = regions on their own; "combined" = political borders are on too, so the tint stays soft and thin
-  // and reads as an underlay beneath the borders and labels.
   fillAlpha: { solo: 0.5, combined: 0.28 },
   outline: { solo: { weight: 2, opacity: 0.7 }, combined: { weight: 1, opacity: 0.45 } },
   labelAlpha: 0.85,
-  // One size per tier at each zoom, [zoom, px] stops, interpolated and clamped. Tier = the region's labelSize.
   labelSizes: {
     small:  [[-2, 12], [1, 16]],
     medium: [[-2, 16], [1, 22]],
@@ -27,7 +22,6 @@ export const REGION_STYLE = {
   lineHeight: 1.1,
 };
 
-// Fills and outlines. Not interactive: clicks fall through to the political layer.
 export const RegionLayer = memo(function RegionLayer({ tint }) {
   const mode = tint ? 'combined' : 'solo';
   return (
@@ -50,7 +44,6 @@ export const RegionLayer = memo(function RegionLayer({ tint }) {
   );
 });
 
-// Region labels. Typography beyond size/color/wrapping comes from the .region-label class (mapRegions.css).
 export const RegionLabels = memo(function RegionLabels({ zoom }) {
   return (
     <>
