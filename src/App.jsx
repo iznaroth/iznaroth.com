@@ -22,6 +22,7 @@ import WorldwellRK from './components/dtww/WorldwellRK'
 import { graphcms, QUERY_POSTLIST, QUERY_SLUG_CATEGORIES, QUERY_DEVLOG, QUERY_WORLDWELL } from './graphql/Queries';
 import WorldwellCharacters from './components/dtww/WorldwellCharacters';
 import LabelPreview from './components/dtww/LabelPreview';
+import DtwwAppLanding from './components/dtww/app/DtwwAppLanding';
 
 
 function App() {
@@ -42,7 +43,12 @@ function App() {
       graphcms.request(QUERY_DEVLOG)
       .then(res => setDevlogs(res.simplePosts))
     }
-    
+
+    setDevlogs(devlogs ?? 'dummy');
+    setPosts(posts ?? 'dummy');
+
+    console.log('Do we just not get here?');
+    console.log(devlogs);
   }, [])
 
    
@@ -128,6 +134,13 @@ function App() {
           <Route path = "/dtww/dev" element = {
             <Fragment>
               <LabelPreview />
+            </Fragment>
+          }>
+          </Route>
+
+          <Route path = "/dtww/app" element = {
+            <Fragment>
+              <DtwwAppLanding />
             </Fragment>
           }>
           </Route>

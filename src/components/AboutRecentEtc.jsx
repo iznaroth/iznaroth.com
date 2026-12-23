@@ -46,9 +46,9 @@ const About = ({ blogContent, devlogContent }) => {
             <br className="hidden lg:inline-block" />
           </h1>
           <div className='blogList-stubs-wrap'>
-            {blogContent.map((blog) => (
+            {blogContent && Array.isArray(blogContent) ? blogContent.map((blog) => (
               <BlogShorthand blogContent={blog} postOrDevlog={true}  />
-            ))}
+            )) : ((<div></div>))}
           </div>
           <div className="h-12"></div>
           <h1 className="text-black text-center sm:text-4xl text-3xl">
