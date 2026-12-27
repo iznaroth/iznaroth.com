@@ -127,6 +127,11 @@
   font-family: 'IM Fell DW Pica';
 }
 
+.navbarOverride {
+  justify-content: left !important;
+  align-items: top !important;
+}
+
 .wwdnavbar {
   margin: auto;
   max-width: 1200px;

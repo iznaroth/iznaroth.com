@@ -1309,6 +1309,13 @@ h1.default {
   font-display: swap; /* Helps control behavior while the font loads */
 }
 
+.manufacturing-consent-regular {
+  font-family: "Manufacturing Consent", system-ui;
+  font-weight: 400;
+  font-style: normal;
+}
+
+
 .midland{
   font-family: "Grenze Gotisch", serif;
   font-optical-sizing: auto;

@@ -21,14 +21,14 @@ const DtwwAppLanding = () => {
 
       <section id="logo" className="wwlogo">
         <img
-            className="m-auto lg:w-2/5 md:w-3/5 sm:w-4/5"
+            className="m-auto lg:w-3/6 md:w-4/5 sm:w-4/5"
             alt="Down the Worldwell"
             src="../../dtww.png"
             />
       </section>
 
       <section id="navbar" className="">
-        <div className="navbar wwnavbar">
+        <div className="navbar wwnavbar navbarOverride">
             <a href="/">
             <img
                 className=""
@@ -36,10 +36,6 @@ const DtwwAppLanding = () => {
                 src="../../back_button.png"
                 />
             </a>
-            <a href="/dtww/system" class><img src="../../system.png"/></a>
-            <a href="/dtww/dornn"><img src="../../world.png"/></a>
-            <a href="/dtww/character-creation"><img src="../../char.png"/></a>
-            <a href="/dtww/assembly"><img src="../../assembly.png"/></a>
         </div>
       </section>
 
@@ -54,11 +50,34 @@ const DtwwAppLanding = () => {
                 <img className="vertical-decoration bottom" src="../../horizontally-centered-vertical-decoration.png"></img>
 
                 <div className="container">
-                    <div style={{display: 'flex'}}>
-                        <div style={{height: '40vh', margin: '20px'}}>
-                            <img style={{maxHeight: '100%'}} src="../../species_frame_II.png"></img>
-                            <p className='midland' style={{textAlign: 'center', fontSize: '24px'}}>~ Persona ~</p>
+                    <div style={{display: 'flex', flexWrap: 'wrap', justifyContent: 'center', marginTop: '10vh'}}>
+                        <div style={{height: '55vh', margin: '20px',  flexBasis: '25%', minWidth: 0}}>
+                            <img style={{maxHeight: '100%', margin: 'auto'}} src="../../species_frame_II.png"></img>
+                            <p className='manufacturing-consent-regular' style={{textAlign: 'center', fontSize: '32px', color: 'white'}}>Codex Cardolitha</p>
                         </div> 
+                        <div style={{height: '55vh', margin: '20px',  flexBasis: '25%', minWidth: 0}}>
+                            <img style={{maxHeight: '100%', margin: 'auto'}} src="../../species_frame_II.png"></img>
+                            <p className='manufacturing-consent-regular' style={{textAlign: 'center', fontSize: '32px', color: 'white'}}>Personas</p>
+                        </div> 
+                        <div style={{height: '55vh', margin: '20px',  flexBasis: '25%', minWidth: 0}}>
+                            <img style={{maxHeight: '100%', margin: 'auto'}} src="../../species_frame_II.png"></img>
+                            <p className='manufacturing-consent-regular' style={{textAlign: 'center', fontSize: '32px', color: 'white'}}>Harral Metalogic</p>
+                        </div> 
+                        <div style={{height: '40vh', margin: '20px',  flexBasis: '25%', minWidth: 0}}>
+                            <img style={{maxHeight: '100%', margin: 'auto'}} src="../../species_frame_II.png"></img>
+                            <p className='midland' style={{textAlign: 'center', fontSize: '24px'}}>~ Travels ~</p>
+                        </div> 
+                        <div style={{height: '40vh', margin: '20px', flexBasis: '25%', minWidth: 0}}>
+                            <img style={{maxHeight: '100%', margin: 'auto'}} src="../../species_frame_II.png"></img>
+                            <p className='midland' style={{textAlign: 'center', fontSize: '24px'}}>~ Storyteller's Desk ~</p>
+                        </div> 
+                        <div style={{height: '40vh', margin: '20px', flexBasis: '25%', minWidth: 0}}>
+                            <img style={{maxHeight: '100%', margin: 'auto'}} src="../../species_frame_II.png"></img>
+                            <p className='midland' style={{textAlign: 'center', fontSize: '24px'}}>~ Foreign Codices ~</p>
+                        </div> 
+                    </div>
+                    <div style={{minHeight: '100vh'}}>
+
                     </div>
                 </div>
             </div>
