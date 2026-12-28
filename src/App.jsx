@@ -22,7 +22,7 @@ import WorldwellRK from './components/dtww/WorldwellRK'
 import { graphcms, QUERY_POSTLIST, QUERY_SLUG_CATEGORIES, QUERY_DEVLOG, QUERY_WORLDWELL } from './graphql/Queries';
 import WorldwellCharacters from './components/dtww/WorldwellCharacters';
 import LabelPreview from './components/dtww/LabelPreview';
-import DtwwAppLanding from './components/dtww/app/DtwwAppLanding';
+import DtwwApp from './components/dtww/app/DtwwApp';
 
 
 function App() {
@@ -140,7 +140,7 @@ function App() {
 
           <Route path = "/dtww/app" element = {
             <Fragment>
-              <DtwwAppLanding />
+              <DtwwApp />
             </Fragment>
           }>
           </Route>

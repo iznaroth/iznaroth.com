@@ -459,11 +459,12 @@ a:hover {
 
 
 .dark-background {
-	max-width: 1200px;
+	max-width: 90vw;
   background-color: black;
   margin: 0 auto;
   padding: 1em;
   min-height: auto;
+  position: relative;
 
   border: 6px solid #ffffff;
    	height: 99%;
@@ -533,7 +534,7 @@ a:hover {
   }
 
   .mid-border {
-    min-height: 100vh;
+    min-height: 50vh;
     border: 6px solid #ffffff;
     width: 100%;
     padding: 6px;
@@ -544,7 +545,7 @@ a:hover {
 
 .inner-border {
 	position: relative;
-  min-height: 100vh;
+  min-height: 50vh;
 	border: 2px solid #ffffff;
     height: auto;
     width: 100%;
@@ -1308,13 +1309,6 @@ h1.default {
   font-style: normal;
   font-display: swap; /* Helps control behavior while the font loads */
 }
-
-.manufacturing-consent-regular {
-  font-family: "Manufacturing Consent", system-ui;
-  font-weight: 400;
-  font-style: normal;
-}
-
 
 .midland{
   font-family: "Grenze Gotisch", serif;

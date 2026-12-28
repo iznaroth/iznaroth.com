@@ -1,0 +1,68 @@
+.app-crest-closed {
+    position: absolute; 
+    max-width: 40vw; 
+    z-index: 1; 
+    top: 0; 
+    left: 50%;
+    transform: translate(-50%, -50%);
+}
+
+.subapp-icon-big {
+    height: 25vh;
+    flex-basis: 15%; 
+    min-width: 0;
+    opacity: 50%;
+}
+
+.subapp-icon-big:hover{
+    opacity: 100%;
+}
+
+.subapp-icon-big img {
+    max-height: 80%; 
+    margin: auto;
+}
+
+.subapp-icon-big p {
+    text-align: center; 
+    font-size: 32px; 
+    color: white;
+    max-width: 70%;
+    text-wrap: wrap;
+    margin: auto;
+}
+
+
+.manufacturing-consent-regular {
+  font-family: "Manufacturing Consent", system-ui;
+  font-weight: 400;
+  font-style: normal;
+}
+
+.nine-slice-box {
+  border: 48px solid transparent;
+  border-image-source: url('../../sliceable_box_deco.png');
+  border-image-slice: 185 180 185 180 fill;
+  border-image-repeat: stretch;
+  margin: 5vh 1vw 5vh 1vw;
+  flex-basis: 50%;
+  position: relative;
+}
+
+.left-abs-header {
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 185px;
+    transform: translate(-11%, -65%);
+    object-fit: contain;
+}
+
+.right-abs-header {
+    position: absolute;
+    right: 0;
+    top: 0;
+    height: 185px;
+    object-fit: contain;
+    transform: translate(12%, -65%);
+}
